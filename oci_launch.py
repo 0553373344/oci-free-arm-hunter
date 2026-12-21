@@ -146,6 +146,23 @@ def send_email_notification(subject: str, body_text: str):
         print(f"WARNING: Failed to send email: {exc}")
 
 
+def send_telegram_notification(text: str):
+    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not (bot_token and chat_id):
+        print("Telegram not configured; skipping Telegram notification.")
+        return
+
+    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    data = urllib.parse.urlencode({"chat_id": chat_id, "text": text}).encode("utf-8")
+    req = urllib.request.Request(url, data=data, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            print(f"Telegram notification sent (HTTP {resp.status}).")
+    except Exception as exc:
+        print(f"WARNING: Failed to send Telegram notification: {exc}")
+
+
 def disable_github_workflow():
     token = os.environ.get("GITHUB_TOKEN", "").strip()
     repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
@@ -343,6 +360,7 @@ def main():
                         f"Oracle Cloud VM hazır: {int(ocpus)} OCPU / {int(mem)} GB ({pub_ip})",
                         summary,
                     )
+                    send_telegram_notification(summary)
                     disable_github_workflow()
                     return
 
