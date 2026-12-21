@@ -347,7 +347,9 @@ def main():
     while time.time() < deadline:
         attempt += 1
         for ocpus, mem in configs_to_try:
-            for ad in ad_list:
+            for ad_idx, ad in enumerate(ad_list):
+                if time.time() >= deadline:
+                    break
                 payload = {
                     "availabilityDomain": ad,
                     "compartmentId": t,
@@ -412,6 +414,8 @@ def main():
                     sys.exit(1)
                 else:
                     backoff = retry_delay
+                    if ad_idx < len(ad_list) - 1 and time.time() < deadline:
+                        time.sleep(8)
 
         remaining = deadline - time.time()
         if remaining <= 0:
