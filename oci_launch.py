@@ -312,6 +312,8 @@ def main():
 
     deadline = time.time() + (run_minutes * 60)
     attempt = 0
+    total_requests = 0
+    rate_limits = 0
     backoff = retry_delay
 
     while time.time() < deadline:
@@ -338,6 +340,7 @@ def main():
                     },
                 }
                 ts = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+                total_requests += 1
                 print(f"[{ts}] Attempt #{attempt} | {ad} | {int(ocpus)} OCPU / {int(mem)} GB", flush=True)
                 code, resp = cli.request("POST", iaas, "/20160918/instances", body=payload)
                 if code in (200, 201):
@@ -369,11 +372,15 @@ def main():
                 print(f"  HTTP {code} ({err_code}): {msg}", flush=True)
 
                 if code == 429 or "TooManyRequests" in err_code:
+                    rate_limits += 1
                     backoff = min(backoff + 30, 300)
                     print(f"  Rate limited; backing off {backoff}s...", flush=True)
                     time.sleep(backoff)
                 elif code in (401, 403, 404, 400) and "capacity" not in msg.lower():
                     print("Hard error — exiting immediately.", flush=True)
+                    send_telegram_notification(
+                        f"❌ Oracle ARM Hunter xəta ilə dayandı ({r})\nHTTP {code} ({err_code}): {msg}"
+                    )
                     sys.exit(1)
                 else:
                     backoff = retry_delay
@@ -385,6 +392,15 @@ def main():
         print(f"Sleeping {sleep_s}s before next round...", flush=True)
         time.sleep(sleep_s)
 
+    report = (
+        f"⏳ Oracle ARM Hunter hesabatı ({r})\n"
+        f"Dövr: {attempt} | Cəhd: {total_requests} | Rate limit: {rate_limits}\n"
+        f"Hədəf: 2 OCPU / 12 GB RAM / {boot_gb} GB disk\n"
+        f"Nəticə: Hələ boş yer yoxdur (Out of host capacity).\n"
+        f"Növbəti run avtomatik davam edəcək."
+    )
+    print(report, flush=True)
+    send_telegram_notification(report)
     print("Run window finished without capacity. Next scheduled run will continue.")
 
 
