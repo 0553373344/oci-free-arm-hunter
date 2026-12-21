@@ -187,6 +187,34 @@ def disable_github_workflow():
         print(f"WARNING: Could not disable workflow: {exc}")
 
 
+def trigger_next_workflow_run():
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+    wf_file = os.environ.get("WORKFLOW_FILE", "oci-arm.yml").strip()
+    ref = os.environ.get("GITHUB_REF_NAME", "main").strip() or "main"
+    if not (token and repo and wf_file):
+        return
+    url = f"https://api.github.com/repos/{repo}/actions/workflows/{wf_file}/dispatches"
+    data = json.dumps({"ref": ref}).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=data,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "oci-free-arm-hunter",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            print(f"Triggered next workflow run for '{wf_file}' on '{ref}' (HTTP {resp.status}).")
+    except Exception as exc:
+        print(f"WARNING: Could not trigger next workflow run: {exc}")
+
+
 def get_public_subnet(cli, iaas, compartment_id):
     code, vcns = cli.request("GET", iaas, "/20160918/vcns", {"compartmentId": compartment_id})
     if code != 200:
@@ -401,7 +429,8 @@ def main():
     )
     print(report, flush=True)
     send_telegram_notification(report)
-    print("Run window finished without capacity. Next scheduled run will continue.")
+    trigger_next_workflow_run()
+    print("Run window finished without capacity. Next run dispatched.")
 
 
 if __name__ == "__main__":
