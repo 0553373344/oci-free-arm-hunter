@@ -194,20 +194,28 @@ def trigger_next_workflow_run():
     ref = os.environ.get("GITHUB_REF_NAME", "main").strip() or "main"
     if not (token and repo and wf_file):
         return
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "oci-free-arm-hunter",
+    }
+    # Avoid multiplying runs if another run is already queued/waiting
+    try:
+        qurl = f"https://api.github.com/repos/{repo}/actions/workflows/{wf_file}/runs?status=queued&per_page=5"
+        qreq = urllib.request.Request(qurl, method="GET", headers=headers)
+        with urllib.request.urlopen(qreq, timeout=15) as qresp:
+            qdata = json.loads(qresp.read().decode("utf-8"))
+            if qdata.get("total_count", 0) > 0:
+                print("Another run is already queued; skipping duplicate dispatch.")
+                return
+    except Exception as exc:
+        print(f"WARNING: Could not check queued runs: {exc}")
+
     url = f"https://api.github.com/repos/{repo}/actions/workflows/{wf_file}/dispatches"
     data = json.dumps({"ref": ref}).encode("utf-8")
-    req = urllib.request.Request(
-        url,
-        data=data,
-        method="POST",
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "oci-free-arm-hunter",
-        },
-    )
+    req = urllib.request.Request(url, data=data, method="POST", headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
             print(f"Triggered next workflow run for '{wf_file}' on '{ref}' (HTTP {resp.status}).")
