@@ -432,10 +432,11 @@ def main():
         print(f"Sleeping {sleep_s}s before next round...", flush=True)
         time.sleep(sleep_s)
 
+    target_text = "2 OCPU / 12 GB RAM" + (" (fallback: 1 OCPU / 6 GB)" if allow_fallback_1_6 else "")
     report = (
         f"⏳ Oracle ARM Hunter hesabatı ({r})\n"
         f"Dövr: {attempt} | Cəhd: {total_requests} | Rate limit: {rate_limits}\n"
-        f"Hədəf: 2 OCPU / 12 GB RAM / {boot_gb} GB disk\n"
+        f"Hədəf: {target_text} / {boot_gb} GB disk\n"
         f"Nəticə: Hələ boş yer yoxdur (Out of host capacity).\n"
         f"Növbəti run avtomatik davam edəcək."
     )

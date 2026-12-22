@@ -41,7 +41,7 @@ jobs:
           UBUNTU_VERSION: "24.04"
           RUN_MINUTES: "24"
           RETRY_DELAY_SECONDS: "60"
-          ALLOW_FALLBACK_1_6: "false"
+          ALLOW_FALLBACK_1_6: "true"
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           SMTP_TO: ${{ secrets.SMTP_TO }}
