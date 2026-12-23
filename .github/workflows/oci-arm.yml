@@ -37,7 +37,7 @@ jobs:
           OCI_REGION: ${{ secrets.OCI_REGION }}
           SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
           VM_NAME: "hermes-free-arm"
-          BOOT_VOLUME_GB: "200"
+          BOOT_VOLUME_GB: "150"
           UBUNTU_VERSION: "24.04"
           RUN_MINUTES: "24"
           RETRY_DELAY_SECONDS: "60"
